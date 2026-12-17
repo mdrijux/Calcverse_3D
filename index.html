@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CALCVERSE 3D — 2050 Quantum Hardware</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@500;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #04060d;
+            --bg-surface: rgba(10, 14, 26, 0.86);
+            --bg-visor: #03060f;
+            --border-chassis: rgba(0, 240, 255, 0.24);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-primary: #00f0ff;
+            --accent-secondary: #a855f7;
+            --accent-tertiary: #ec4899;
+            --light-intensity: 1;
+            --mx: 50%;
+            --my: 50%;
+
+            --key-bg-top: #182136;
+            --key-bg-bot: #0c1220;
+            --key-dish: rgba(255, 255, 255, 0.035);
+            --key-border: rgba(0, 240, 255, 0.22);
+            --key-shadow: #050811;
+            --key-text: #f8fafc;
+        }
+
+        html[data-theme="light"] {
+            --bg-void: #e6ecf5;
+            --bg-surface: rgba(248, 250, 255, 0.90);
+            --bg-visor: #eef3fb;
+            --border-chassis: rgba(2, 132, 199, 0.28);
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --key-bg-top: #ffffff;
+            --key-bg-bot: #e2e8f0;
+            --key-dish: rgba(2, 132, 199, 0.04);
+            --key-border: rgba(2, 132, 199, 0.26);
+            --key-shadow: #cbd5e1;
+            --key-text: #0f172a;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg-void);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+        .font-mono-tech { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+        /* 3D Background Canvas */
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Ambient Edge Lighting Aura (Stationary) */
+        .ambient-aura {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background:
+                radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--accent-primary) calc(16% * var(--light-intensity)), transparent), transparent 46%),
+                radial-gradient(circle at 82% 88%, color-mix(in srgb, var(--accent-secondary) calc(16% * var(--light-intensity)), transparent), transparent 48%);
+            transition: background 0.45s ease;
+        }
+
+        /* Luxury 2050 Obsidian-Glass & Anodized Metal Chassis (100% Stationary) */
+        .cyber-chassis {
+            position: relative;
+            background:
+                radial-gradient(650px circle at var(--mx) var(--my), color-mix(in srgb, var(--accent-primary) calc(12% * var(--light-intensity)), transparent), transparent 65%),
+                repeating-linear-gradient(135deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 6px),
+                linear-gradient(165deg, rgba(22, 30, 52, 0.92) 0%, var(--bg-surface) 55%, rgba(6, 9, 18, 0.96) 100%);
+            border: 1px solid var(--border-chassis);
+            box-shadow:
+                0 24px 60px rgba(0, 0, 0, 0.65),
+                0 0 calc(28px * var(--light-intensity)) color-mix(in srgb, var(--accent-primary) 22%, transparent),
+                inset 0 1px 0 rgba(255, 255, 255, 0.16),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            transform: none !important;
+            animation: none !important;
+            transition: border-color 0.35s ease, box-shadow 0.35s ease;
+        }
+
+        html[data-theme="light"] .cyber-chassis {
+            background:
+                radial-gradient(650px circle at var(--mx) var(--my), color-mix(in srgb, var(--accent-primary) calc(10% * var(--light-intensity)), transparent), transparent 65%),
+                linear-gradient(165deg, rgba(255, 255, 255, 0.95) 0%, rgba(241, 245, 253, 0.92) 100%);
+            box-shadow:
+                0 20px 50px rgba(15, 23, 42, 0.14),
+                0 0 calc(22px * var(--light-intensity)) color-mix(in srgb, var(--accent-primary) 18%, transparent),
+                inset 0 1px 0 #ffffff;
+        }
+
+        /* Precision Corner HUD Brackets */
+        .hud-corners::before,
+        .hud-corners::after {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            pointer-events: none;
+            border-color: var(--accent-primary);
+            opacity: 0.75;
+            transition: border-color 0.35s ease;
+        }
+        .hud-corners::before {
+            top: 8px;
+            left: 8px;
+            border-top: 2px solid var(--accent-primary);
+            border-left: 2px solid var(--accent-primary);
+            border-top-left-radius: 6px;
+        }
+        .hud-corners::after {
+            bottom: 8px;
+            right: 8px;
+            border-bottom: 2px solid var(--accent-secondary);
+            border-right: 2px solid var(--accent-secondary);
+            border-bottom-right-radius: 6px;
+        }
+
+        /* Top Specular LED Rim Bar */
+        .led-rim-bar {
+            height: 2px;
+            width: 100%;
+            background: linear-gradient(90deg, transparent 5%, var(--accent-primary) 30%, var(--accent-secondary) 70%, transparent 95%);
+            box-shadow: 0 0 calc(12px * var(--light-intensity)) var(--accent-primary);
+            opacity: 0.9;
+            transition: all 0.35s ease;
+        }
+
+        /* Recessed Dual-Glass Holographic OLED Visor */
+        .oled-visor {
+            position: relative;
+            background:
+                radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--accent-primary) calc(14% * var(--light-intensity)), transparent), transparent 72%),
+                repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0px, rgba(255, 255, 255, 0.018) 1px, transparent 1px, transparent 3px),
+                var(--bg-visor);
+            border: 1px solid color-mix(in srgb, var(--accent-primary) 38%, transparent);
+            box-shadow:
+                inset 0 4px 18px rgba(0, 0, 0, 0.85),
+                inset 0 0 calc(18px * var(--light-intensity)) color-mix(in srgb, var(--accent-primary) 16%, transparent),
+                0 1px 0 rgba(255, 255, 255, 0.12);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        html[data-theme="light"] .oled-visor {
+            box-shadow:
+                inset 0 3px 12px rgba(15, 23, 42, 0.12),
+                inset 0 0 calc(14px * var(--light-intensity)) color-mix(in srgb, var(--accent-primary) 15%, transparent),
+                0 1px 0 #ffffff;
+        }
+
+        .oled-visor.visor-pulse {
+            border-color: var(--accent-primary);
+            box-shadow:
+                inset 0 4px 18px rgba(0, 0, 0, 0.8),
+                inset 0 0 calc(26px * var(--light-intensity)) color-mix(in srgb, var(--accent-primary) 34%, transparent),
+                0 0 14px color-mix(in srgb, var(--accent-primary) 30%, transparent);
+        }
+
+        /* Single-line Overflow-Protected Display Line */
+        .visor-scroll-line {
+            white-space: nowrap;
+            overflow-x: auto;
+            overflow-y: hidden;
+            line-height: 1.22;
+            scrollbar-width: thin;
+            scrollbar-color: color-mix(in srgb, var(--accent-primary) 55%, transparent) transparent;
+        }
+        .visor-scroll-line::-webkit-scrollbar {
+            height: 4px;
+        }
+        .visor-scroll-line::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .visor-scroll-line::-webkit-scrollbar-thumb {
+            background: color-mix(in srgb, var(--accent-primary) 55%, transparent);
+            border-radius: 9999px;
+        }
+
+        .neon-readout {
+            text-shadow: 0 0 calc(14px * var(--light-intensity)) color-mix(in srgb, var(--accent-primary) 65%, transparent);
+        }
+
+        /* Sculpted Dual-Tone 3D Mechanical Keycaps */
+        .keycap-3d {
+            position: relative;
+            background:
+                radial-gradient(circle at 50% 35%, var(--key-dish), transparent 72%),
+                linear-gradient(180deg, var(--key-bg-top) 0%, var(--key-bg-bot) 100%);
+            border: 1px solid var(--key-border);
+            border-top-color: rgba(255, 255, 255, 0.22);
+            color: var(--key-text);
+            border-radius: 12px;
+            box-shadow:
+                0 4px 0 var(--key-shadow),
+                0 7px 14px rgba(0, 0, 0, 0.45),
+                inset 0 1px 1px rgba(255, 255, 255, 0.14);
+            transition: transform 0.07s ease, box-shadow 0.07s ease, border-color 0.2s ease, color 0.2s ease;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        html[data-theme="light"] .keycap-3d {
+            border-top-color: #ffffff;
+            box-shadow:
+                0 4px 0 var(--key-shadow),
+                0 6px 12px rgba(15, 23, 42, 0.10),
+                inset 0 1px 1px #ffffff;
+        }
+
+        .keycap-3d:hover {
+            border-color: var(--accent-primary);
+            box-shadow:
+                0 4px 0 var(--key-shadow),
+                0 0 calc(14px * var(--light-intensity)) color-mix(in srgb, var(--accent-primary) 32%, transparent),
+                inset 0 1px 1px rgba(255, 255, 255, 0.22);
+        }
+
+        .keycap-3d:active,
+        .keycap-3d.is-pressed {
+            transform: translateY(2px);
+            box-shadow:
+                0 1px 0 var(--key-shadow),
+                0 0 calc(18px * var(--light-intensity)) color-mix(in srgb, var(--accent-primary) 50%, transparent),
+                inset 0 2px 6px rgba(0, 0, 0, 0.55);
+            border-color: var(--accent-primary);
+        }
+
+        /* Operator Keycap */
+        .keycap-op {
+            color: var(--accent-primary);
+            border-color: color-mix(in srgb, var(--accent-primary) 36%, transparent);
+            background:
+                radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent-primary) 10%, transparent), transparent 72%),
+                linear-gradient(180deg, #1b2742 0%, #0d1426 100%);
+        }
+        html[data-theme="light"] .keycap-op {
+            background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+        }
+
+        /* Scientific Function Keycap */
+        .keycap-sci {
+            color: #d8b4fe;
+            border-color: color-mix(in srgb, var(--accent-secondary) 36%, transparent);
+            background:
+                radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent-secondary) 12%, transparent), transparent 72%),
+                linear-gradient(180deg, #211b3b 0%, #110e24 100%);
+        }
+        html[data-theme="light"] .keycap-sci {
+            color: #7e22ce;
+            background: linear-gradient(180deg, #faf5ff 0%, #f3e8ff 100%);
+        }
+
+        /* Danger / Clear Keycap */
+        .keycap-danger {
+            color: #fda4af;
+            border-color: rgba(244, 63, 94, 0.42);
+            background:
+                radial-gradient(circle at 50% 35%, rgba(244, 63, 94, 0.14), transparent 72%),
+                linear-gradient(180deg, #2d1624 0%, #190b14 100%);
+        }
+        html[data-theme="light"] .keycap-danger {
+            color: #e11d48;
+            background: linear-gradient(180deg, #fff1f2 0%, #ffe4e6 100%);
+        }
+
+        /* Equals / Primary Action Keycap */
+        .keycap-eq {
+            color: #ffffff;
+            border-color: color-mix(in srgb, var(--accent-primary) 75%, #ffffff);
+            background: linear-gradient(135deg, var(--accent-primary) 0%, #3b82f6 52%, var(--accent-secondary) 100%);
+            box-shadow:
+                0 4px 0 #1e1b4b,
+                0 0 calc(18px * var(--light-intensity)) color-mix(in srgb, var(--accent-primary) 45%, transparent),
+                inset 0 1px 1px rgba(255, 255, 255, 0.45);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+        }
+        .keycap-eq:hover {
+            filter: brightness(1.08);
+        }
+
+        /* Tactile Home-Row Ridge on Key 5 */
+        .home-ridge::after {
+            content: '';
+            position: absolute;
+            bottom: 5px;
+            width: 14px;
+            height: 2px;
+            border-radius: 999px;
+            background: color-mix(in srgb, var(--accent-primary) 65%, transparent);
+        }
+
+        /* Navigation Tabs */
+        .nav-tab {
+            position: relative;
+            color: var(--text-secondary);
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+        }
+        .nav-tab:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .nav-tab.active {
+            color: var(--accent-primary);
+            background: color-mix(in srgb, var(--accent-primary) 12%, transparent);
+            border-color: color-mix(in srgb, var(--accent-primary) 42%, transparent);
+            box-shadow: 0 0 calc(14px * var(--light-intensity)) color-mix(in srgb, var(--accent-primary) 24%, transparent);
+        }
+
+        /* Stationary View Switching */
+        .view-section {
+            display: none;
+            width: 100%;
+            height: 100%;
+        }
+        .view-section.active {
+            display: flex;
+        }
+
+        /* Game Arena Feedback Flashes */
+        @keyframes arenaEmerald {
+            0% { box-shadow: inset 0 0 42px rgba(16, 185, 129, 0.75), 0 0 28px rgba(16, 185, 129, 0.55); border-color: #10b981; }
+            100% { box-shadow: inset 0 4px 18px rgba(0, 0, 0, 0.85); }
+        }
+        @keyframes arenaCrimson {
+            0% { box-shadow: inset 0 0 42px rgba(244, 63, 94, 0.75), 0 0 28px rgba(244, 63, 94, 0.55); border-color: #f43f5e; }
+            100% { box-shadow: inset 0 4px 18px rgba(0, 0, 0, 0.85); }
+        }
+        .flash-emerald { animation: arenaEmerald 0.45s ease-out; }
+        .flash-crimson { animation: arenaCrimson 0.45s ease-out; }
+
+        @keyframes floatScorePop {
+            0% { opacity: 1; transform: translateY(0) scale(0.95); }
+            100% { opacity: 0; transform: translateY(-22px) scale(1.08); }
+        }
+        .score-popup {
+            animation: floatScorePop 0.65s ease-out forwards;
+        }
+
+        /* History Card Smooth Single-Item Removal */
+        .history-card {
+            transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.2s ease;
+        }
+        .history-card.removing {
+            opacity: 0;
+            transform: translateX(24px) scale(0.96);
+        }
+
+        /* Custom Scrollbar for History & Settings */
+        .cyber-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .cyber-scroll::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 999px;
+        }
+        .cyber-scroll::-webkit-scrollbar-thumb {
+            background: color-mix(in srgb, var(--accent-primary) 45%, transparent);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="flex flex-col">
+
+    <!-- 3D Background Canvas -->
+    <canvas id="bg-canvas"></canvas>
+    <div class="ambient-aura"></div>
+
+    <!-- Top Navigation Bar (100% Stationary) -->
+    <header class="relative z-20 w-full border-b border-cyan-500/20 bg-slate-950/75 backdrop-blur-xl px-3 sm:px-6 py-2.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center border border-cyan-400/50 bg-gradient-to-br from-cyan-500/20 to-purple-600/25 shadow-[0_0_15px_rgba(0,240,255,0.3)]">
+                    <svg class="w-5 h-5 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <line x1="12" y1="2" x2="12" y2="9"></line>
+                        <line x1="21" y1="17" x2="14.6" y2="13.5"></line>
+                        <line x1="3" y1="17" x2="9.4" y2="13.5"></line>
+                    </svg>
+                </div>
+                <div>
+                    <div class="font-orbitron font-black text-base sm:text-lg tracking-wider leading-none">
+                        CALC<span class="text-cyan-400">VERSE</span> <span class="text-purple-400 text-xs sm:text-sm">3D</span>
+                    </div>
+                    <div class="font-mono-tech text-[10px] tracking-[0.2em] text-slate-400 hidden sm:block">QUANTUM-OS v5.0</div>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto py-0.5 order-3 lg:order-2 w-full lg:w-auto justify-start lg:justify-center">
+                <button class="nav-tab active px-3 py-1.5 rounded-lg font-orbitron text-[11px] sm:text-xs font-bold tracking-wider whitespace-nowrap" data-view="view-home">HOME</button>
+                <button class="nav-tab px-3 py-1.5 rounded-lg font-orbitron text-[11px] sm:text-xs font-bold tracking-wider whitespace-nowrap" data-view="view-calc">CALCULATOR</button>
+                <button class="nav-tab px-3 py-1.5 rounded-lg font-orbitron text-[11px] sm:text-xs font-bold tracking-wider whitespace-nowrap" data-view="view-sci">SCIENTIFIC</button>
+                <button class="nav-tab px-3 py-1.5 rounded-lg font-orbitron text-[11px] sm:text-xs font-bold tracking-wider whitespace-nowrap" data-view="view-game">GAME MODE</button>
+                <button class="nav-tab px-3 py-1.5 rounded-lg font-orbitron text-[11px] sm:text-xs font-bold tracking-wider whitespace-nowrap flex items-center gap-1.5" data-view="view-history">
+                    <span>HISTORY</span>
+                    <span id="history-badge" class="font-mono-tech text-[10px] px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">0</span>
+                </button>
+                <button class="nav-tab px-3 py-1.5 rounded-lg font-orbitron text-[11px] sm:text-xs font-bold tracking-wider whitespace-nowrap" data-view="view-settings">SETTINGS</button>
+            </nav>
+
+            <!-- Header Lighting FX Cycler -->
+            <div class="flex items-center gap-2 order-2 lg:order-3">
+                <button id="header-light-btn" onclick="cycleLightingMode()" class="px-3 py-1.5 rounded-xl border border-cyan-400/40 bg-slate-900/80 hover:border-cyan-300 text-cyan-300 font-mono-tech text-[11px] font-semibold tracking-wider flex items-center gap-2 shadow-[0_0_15px_rgba(0,240,255,0.18)] transition">
+                    <span id="header-light-dot" class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#00f0ff]"></span>
+                    <span id="header-light-label">LIGHT: AUTO</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Viewport Container -->
+    <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-3 sm:py-5 overflow-hidden flex items-center justify-center">
+
+        <!-- 1. HOME VIEW (100% Stationary) -->
+        <section id="view-home" class="view-section active flex-col items-center justify-center overflow-y-auto cyber-scroll py-2">
+            <div class="cyber-chassis hud-corners w-full max-w-4xl rounded-3xl overflow-hidden">
+                <div class="led-rim-bar"></div>
+                <div class="p-6 sm:p-10 flex flex-col items-center text-center">
+                    <!-- Telemetry Pill -->
+                    <div class="inline-flex items-center gap-2.5 px-3.5 py-1 rounded-full border border-cyan-400/35 bg-cyan-500/10 font-mono-tech text-[11px] tracking-widest text-cyan-300 mb-5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+                        <span>QUANTUM-OS v5.0 // PRECISION CORE ONLINE</span>
+                    </div>
+
+                    <!-- Custom SVG Quantum Emblem -->
+                    <div class="relative w-20 h-20 sm:w-24 sm:h-24 mb-5 flex items-center justify-center rounded-2xl border border-cyan-400/35 bg-slate-950/80 shadow-[0_0_30px_rgba(0,240,255,0.22)]">
+                        <svg class="w-12 h-12 sm:w-14 sm:h-14" viewBox="0 0 64 64" fill="none">
+                            <defs>
+                                <linearGradient id="qGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#00f0ff"/>
+                                    <stop offset="50%" stop-color="#818cf8"/>
+                                    <stop offset="100%" stop-color="#ec4899"/>
+                                </linearGradient>
+                            </defs>
+                            <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" stroke="url(#qGrad)" stroke-width="2.5" fill="rgba(0,240,255,0.06)"/>
+                            <polygon points="32,14 48,23 48,41 32,50 16,41 16,23" stroke="#00f0ff" stroke-width="1.5" stroke-opacity="0.7"/>
+                            <circle cx="32" cy="32" r="6" fill="url(#qGrad)"/>
+                            <line x1="32" y1="4" x2="32" y2="26" stroke="#00f0ff" stroke-width="1.5"/>
+                            <line x1="56" y1="46" x2="37" y2="35" stroke="#a855f7" stroke-width="1.5"/>
+                            <line x1="8" y1="46" x2="27" y2="35" stroke="#ec4899" stroke-width="1.5"/>
+                        </svg>
+                    </div>
+
+                    <h1 class="font-orbitron font-black text-3xl sm:text-5xl md:text-6xl tracking-tight mb-3 bg-gradient-to-r from-white via-cyan-200 to-purple-300 bg-clip-text text-transparent">
+                        CALCVERSE 3D
+                    </h1>
+                    <p class="text-slate-300 text-sm sm:text-base max-w-2xl mb-7 leading-relaxed">
+                        Next-generation 2050 quantum computation console. Engineered with precision algebraic &amp; trigonometric engines, tactile mechanical keycaps, dynamic arena lighting, and real-time cognitive speed trials.
+                    </p>
+
+                    <!-- Quick Launch Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 w-full mb-7 text-left">
+                        <button onclick="switchView('view-calc')" class="group p-4 rounded-2xl border border-cyan-400/25 bg-slate-950/65 hover:border-cyan-400/70 transition flex flex-col justify-between">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-300 font-orbitron font-bold">∑</span>
+                                <span class="font-mono-tech text-[10px] text-cyan-400 tracking-widest">MODULE 01</span>
+                            </div>
+                            <div>
+                                <div class="font-orbitron font-bold text-sm text-white group-hover:text-cyan-300 transition">BASIC CONSOLE</div>
+                                <div class="text-xs text-slate-400 mt-1">High-speed arithmetic, chaining &amp; precision memory.</div>
+                            </div>
+                        </button>
+
+                        <button onclick="switchView('view-sci')" class="group p-4 rounded-2xl border border-purple-400/25 bg-slate-950/65 hover:border-purple-400/70 transition flex flex-col justify-between">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-400/40 flex items-center justify-center text-purple-300 font-orbitron font-bold">∫</span>
+                                <span class="font-mono-tech text-[10px] text-purple-400 tracking-widest">MODULE 02</span>
+                            </div>
+                            <div>
+                                <div class="font-orbitron font-bold text-sm text-white group-hover:text-purple-300 transition">SCIENTIFIC DECK</div>
+                                <div class="text-xs text-slate-400 mt-1">DEG/RAD trig, inverse, logarithms, powers &amp; factorials.</div>
+                            </div>
+                        </button>
+
+                        <button onclick="switchView('view-game')" class="group p-4 rounded-2xl border border-pink-400/25 bg-slate-950/65 hover:border-pink-400/70 transition flex flex-col justify-between">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="w-9 h-9 rounded-xl bg-pink-500/15 border border-pink-400/40 flex items-center justify-center text-pink-300 font-orbitron font-bold">⚡</span>
+                                <span class="font-mono-tech text-[10px] text-pink-400 tracking-widest">ARENA 03</span>
+                            </div>
+                            <div>
+                                <div class="font-orbitron font-bold text-sm text-white group-hover:text-pink-300 transition">CALCVERSE ARENA</div>
+                                <div class="text-xs text-slate-400 mt-1">Timed math battles with combo multipliers &amp; synthwave audio.</div>
+                            </div>
+                        </button>
+                    </div>
+
+                    <!-- Primary Action Buttons -->
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button onclick="switchView('view-calc')" class="keycap-3d keycap-eq px-7 py-3 rounded-xl font-orbitron text-xs sm:text-sm font-bold tracking-widest">
+                            LAUNCH CALCULATOR
+                        </button>
+                        <button onclick="switchView('view-game')" class="keycap-3d keycap-sci px-7 py-3 rounded-xl font-orbitron text-xs sm:text-sm font-bold tracking-widest">
+                            PLAY CHALLENGE
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. BASIC CALCULATOR VIEW (100% Stationary) -->
+        <section id="view-calc" class="view-section flex-col items-center justify-center">
+            <div class="cyber-chassis hud-corners w-full max-w-md rounded-3xl overflow-hidden">
+                <div class="led-rim-bar"></div>
+                <div class="p-4 sm:p-6">
+                    <!-- Hardware Telemetry Header -->
+                    <div class="flex items-center justify-between font-mono-tech text-[10px] text-slate-400 tracking-widest mb-2.5 px-1">
+                        <span>UNIT // STANDARD-01</span>
+                        <span class="text-cyan-400">64-BIT FLOAT</span>
+                    </div>
+
+                    <!-- Recessed OLED Visor -->
+                    <div id="basic-visor" class="oled-visor rounded-2xl p-3.5 sm:p-4 mb-4">
+                        <div class="flex items-center justify-between font-mono-tech text-[10px] text-cyan-400/80 mb-1">
+                            <span class="flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_#00f0ff]"></span>
+                                OLED VISOR
+                            </span>
+                            <span id="basic-op-badge">READY</span>
+                        </div>
+                        <div id="basic-expr" class="visor-scroll-line font-mono-tech text-xs sm:text-sm text-slate-400 text-right min-h-[1.25rem] mb-1"></div>
+                        <div id="basic-display" class="visor-scroll-line font-orbitron font-bold text-3xl sm:text-4xl text-right neon-readout">0</div>
+                    </div>
+
+                    <!-- Sculpted 3D Keycap Matrix -->
+                    <div class="grid grid-cols-4 gap-2.5 sm:gap-3">
+                        <button class="keycap-3d keycap-danger h-12 sm:h-14 font-orbitron text-sm" data-key="Escape" onclick="basicPress('AC')">AC</button>
+                        <button class="keycap-3d keycap-danger h-12 sm:h-14 font-orbitron text-sm" data-key="Backspace" onclick="basicPress('DEL')">DEL</button>
+                        <button class="keycap-3d keycap-op h-12 sm:h-14 font-mono-tech text-base" data-key="%" onclick="basicPress('%')">%</button>
+                        <button class="keycap-3d keycap-op h-12 sm:h-14 text-xl" data-key="/" onclick="basicPress('/')">÷</button>
+
+                        <button class="keycap-3d h-12 sm:h-14 font-orbitron text-lg" data-key="7" onclick="basicPress('7')">7</button>
+                        <button class="keycap-3d h-12 sm:h-14 font-orbitron text-lg" data-key="8" onclick="basicPress('8')">8</button>
+                        <button class="keycap-3d h-12 sm:h-14 font-orbitron text-lg" data-key="9" onclick="basicPress('9')">9</button>
+                        <button class="keycap-3d keycap-op h-12 sm:h-14 text-xl" data-key="*" onclick="basicPress('*')">×</button>
+
+                        <button class="keycap-3d h-12 sm:h-14 font-orbitron text-lg" data-key="4" onclick="basicPress('4')">4</button>
+                        <button class="keycap-3d home-ridge h-12 sm:h-14 font-orbitron text-lg" data-key="5" onclick="basicPress('5')">5</button>
+                        <button class="keycap-3d h-12 sm:h-14 font-orbitron text-lg" data-key="6" onclick="basicPress('6')">6</button>
+                        <button class="keycap-3d keycap-op h-12 sm:h-14 text-xl" data-key="-" onclick="basicPress('-')">−</button>
+
+                        <button class="keycap-3d h-12 sm:h-14 font-orbitron text-lg" data-key="1" onclick="basicPress('1')">1</button>
+                        <button class="keycap-3d h-12 sm:h-14 font-orbitron text-lg" data-key="2" onclick="basicPress('2')">2</button>
+                        <button class="keycap-3d h-12 sm:h-14 font-orbitron text-lg" data-key="3" onclick="basicPress('3')">3</button>
+                        <button class="keycap-3d keycap-op h-12 sm:h-14 text-xl" data-key="+" onclick="basicPress('+')">+</button>
+
+                        <button class="keycap-3d keycap-op h-12 sm:h-14 font-mono-tech text-sm" onclick="basicPress('+/-')">+/−</button>
+                        <button class="keycap-3d h-12 sm:h-14 font-orbitron text-lg" data-key="0" onclick="basicPress('0')">0</button>
+                        <button class="keycap-3d h-12 sm:h-14 font-orbitron text-xl" data-key="." onclick="basicPress('.')">.</button>
+                        <button class="keycap-3d keycap-eq h-12 sm:h-14 font-orbitron text-xl" data-key="Enter" onclick="basicPress('=')">=</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. SCIENTIFIC CALCULATOR VIEW (100% Stationary) -->
+        <section id="view-sci" class="view-section flex-col items-center justify-center">
+            <div class="cyber-chassis hud-corners w-full max-w-2xl rounded-3xl overflow-hidden">
+                <div class="led-rim-bar"></div>
+                <div class="p-4 sm:p-5">
+                    <!-- Telemetry & Angle Mode Strip -->
+                    <div class="flex items-center justify-between font-mono-tech text-[10px] text-slate-400 tracking-widest mb-2 px-1">
+                        <span>DECK // QUANTUM-SCIENTIFIC</span>
+                        <div class="flex items-center gap-2">
+                            <button id="angle-toggle-btn" onclick="toggleAngleMode()" class="px-2.5 py-0.5 rounded-md border border-purple-400/50 bg-purple-500/15 text-purple-300 font-bold hover:border-purple-300 transition">
+                                MODE: DEG
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Recessed OLED Visor -->
+                    <div id="sci-visor" class="oled-visor rounded-2xl p-3 sm:p-3.5 mb-3.5">
+                        <div class="flex items-center justify-between font-mono-tech text-[10px] text-purple-300/80 mb-1">
+                            <span class="flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-purple-400 shadow-[0_0_6px_#a855f7]"></span>
+                                SYMBOLIC MATRIX
+                            </span>
+                            <span id="sci-angle-indicator">ANGLE: DEG</span>
+                        </div>
+                        <div id="sci-expr" class="visor-scroll-line font-mono-tech text-xs sm:text-sm text-slate-400 text-right min-h-[1.2rem] mb-0.5"></div>
+                        <div id="sci-display" class="visor-scroll-line font-orbitron font-bold text-2xl sm:text-3xl text-right neon-readout">0</div>
+                    </div>
+
+                    <!-- 6-Column Scientific Keycap Grid -->
+                    <div class="grid grid-cols-6 gap-1.5 sm:gap-2">
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('sin(')">sin</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('cos(')">cos</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('tan(')">tan</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('(')">(</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress(')')">)</button>
+                        <button class="keycap-3d keycap-danger h-10 sm:h-11 font-orbitron text-xs" onclick="sciPress('AC')">AC</button>
+
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-[11px]" onclick="sciPress('asin(')">sin⁻¹</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-[11px]" onclick="sciPress('acos(')">cos⁻¹</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-[11px]" onclick="sciPress('atan(')">tan⁻¹</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('log(')">log</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('ln(')">ln</button>
+                        <button class="keycap-3d keycap-danger h-10 sm:h-11 font-orbitron text-xs" onclick="sciPress('DEL')">DEL</button>
+
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('sqrt(')">√</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('^2')">x²</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('^3')">x³</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('^')">xʸ</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('10^')">10ˣ</button>
+                        <button class="keycap-3d keycap-op h-10 sm:h-11 text-base" onclick="sciPress('/')">÷</button>
+
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('e^')">eˣ</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('!')">n!</button>
+                        <button class="keycap-3d h-10 sm:h-11 font-orbitron text-sm" onclick="sciPress('7')">7</button>
+                        <button class="keycap-3d h-10 sm:h-11 font-orbitron text-sm" onclick="sciPress('8')">8</button>
+                        <button class="keycap-3d h-10 sm:h-11 font-orbitron text-sm" onclick="sciPress('9')">9</button>
+                        <button class="keycap-3d keycap-op h-10 sm:h-11 text-base" onclick="sciPress('*')">×</button>
+
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('inv')">1/x</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('abs(')">|x|</button>
+                        <button class="keycap-3d h-10 sm:h-11 font-orbitron text-sm" onclick="sciPress('4')">4</button>
+                        <button class="keycap-3d home-ridge h-10 sm:h-11 font-orbitron text-sm" onclick="sciPress('5')">5</button>
+                        <button class="keycap-3d h-10 sm:h-11 font-orbitron text-sm" onclick="sciPress('6')">6</button>
+                        <button class="keycap-3d keycap-op h-10 sm:h-11 text-base" onclick="sciPress('-')">−</button>
+
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('pi')">π</button>
+                        <button class="keycap-3d keycap-sci h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('e')">e</button>
+                        <button class="keycap-3d h-10 sm:h-11 font-orbitron text-sm" onclick="sciPress('1')">1</button>
+                        <button class="keycap-3d h-10 sm:h-11 font-orbitron text-sm" onclick="sciPress('2')">2</button>
+                        <button class="keycap-3d h-10 sm:h-11 font-orbitron text-sm" onclick="sciPress('3')">3</button>
+                        <button class="keycap-3d keycap-op h-10 sm:h-11 text-base" onclick="sciPress('+')">+</button>
+
+                        <button class="keycap-3d keycap-op h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('%')">%</button>
+                        <button class="keycap-3d keycap-op h-10 sm:h-11 font-mono-tech text-xs" onclick="sciPress('+/-')">+/−</button>
+                        <button class="keycap-3d h-10 sm:h-11 font-orbitron text-sm" onclick="sciPress('0')">0</button>
+                        <button class="keycap-3d h-10 sm:h-11 font-orbitron text-base" onclick="sciPress('.')">.</button>
+                        <button class="keycap-3d keycap-eq col-span-2 h-10 sm:h-11 font-orbitron text-base" onclick="sciPress('=')">=</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. GAME MODE VIEW (100% Stationary) -->
+        <section id="view-game" class="view-section flex-col items-center justify-center">
+            <div class="cyber-chassis hud-corners w-full max-w-lg rounded-3xl overflow-hidden">
+                <div class="led-rim-bar"></div>
+                <div class="p-5 sm:p-7">
+
+                    <!-- Game Setup Lobby -->
+                    <div id="game-lobby" class="flex flex-col items-center text-center">
+                        <div class="font-mono-tech text-[11px] tracking-[0.2em] text-purple-300 mb-1">COGNITIVE COMBAT SIMULATION</div>
+                        <h2 class="font-orbitron font-black text-2xl sm:text-3xl tracking-wide mb-5 bg-gradient-to-r from-cyan-300 via-white to-purple-300 bg-clip-text text-transparent">
+                            CALCVERSE CHALLENGE
+                        </h2>
+
+                        <!-- High Score Banner -->
+                        <div class="w-full oled-visor rounded-2xl p-3.5 mb-5 flex items-center justify-around">
+                            <div>
+                                <div class="font-mono-tech text-[10px] text-slate-400">BEST SCORE</div>
+                                <div id="lobby-high-score" class="font-orbitron font-bold text-2xl text-cyan-300 neon-readout">0</div>
+                            </div>
+                            <div class="h-8 w-px bg-cyan-500/25"></div>
+                            <div>
+                                <div class="font-mono-tech text-[10px] text-slate-400">ACTIVE TIER</div>
+                                <div id="lobby-tier-label" class="font-orbitron font-bold text-sm text-purple-300">EASY // 30S</div>
+                            </div>
+                        </div>
+
+                        <!-- Difficulty Selector -->
+                        <div class="w-full mb-4">
+                            <div class="font-mono-tech text-[11px] text-slate-400 tracking-widest mb-2">1. SELECT DIFFICULTY</div>
+                            <div class="grid grid-cols-3 gap-2.5">
+                                <button class="diff-btn keycap-3d keycap-eq py-2.5 font-orbitron text-xs" data-diff="easy" onclick="selectDifficulty('easy', this)">EASY</button>
+                                <button class="diff-btn keycap-3d py-2.5 font-orbitron text-xs" data-diff="medium" onclick="selectDifficulty('medium', this)">MEDIUM</button>
+                                <button class="diff-btn keycap-3d py-2.5 font-orbitron text-xs" data-diff="hard" onclick="selectDifficulty('hard', this)">HARD</button>
+                            </div>
+                        </div>
+
+                        <!-- Duration Selector -->
+                        <div class="w-full mb-6">
+                            <div class="font-mono-tech text-[11px] text-slate-400 tracking-widest mb-2">2. SELECT DURATION</div>
+                            <div class="grid grid-cols-3 gap-2.5">
+                                <button class="dur-btn keycap-3d py-2.5 font-mono-tech text-xs font-bold" data-dur="15" onclick="selectDuration(15, this)">15s</button>
+                                <button class="dur-btn keycap-3d keycap-eq py-2.5 font-mono-tech text-xs font-bold" data-dur="30" onclick="selectDuration(30, this)">30s</button>
+                                <button class="dur-btn keycap-3d py-2.5 font-mono-tech text-xs font-bold" data-dur="60" onclick="selectDuration(60, this)">60s</button>
+                            </div>
+                        </div>
+
+                        <button onclick="startGame()" class="keycap-3d keycap-eq w-full py-3.5 rounded-2xl font-orbitron text-sm font-bold tracking-widest">
+                            START CHALLENGE
+                        </button>
+                    </div>
+
+                    <!-- Active Gameplay Arena -->
+                    <div id="game-arena" class="hidden flex-col">
+                        <!-- Top Telemetry HUD -->
+                        <div class="grid grid-cols-4 gap-2 mb-3 text-center">
+                            <div class="oled-visor rounded-xl py-2 px-1">
+                                <div class="font-mono-tech text-[9px] text-slate-400">SCORE</div>
+                                <div id="hud-score" class="font-orbitron font-bold text-base sm:text-lg text-cyan-300">0</div>
+                            </div>
+                            <div class="oled-visor rounded-xl py-2 px-1">
+                                <div class="font-mono-tech text-[9px] text-slate-400">COMBO</div>
+                                <div id="hud-combo" class="font-orbitron font-bold text-base sm:text-lg text-purple-300">x1</div>
+                            </div>
+                            <div class="oled-visor rounded-xl py-2 px-1">
+                                <div class="font-mono-tech text-[9px] text-slate-400">LEVEL</div>
+                                <div id="hud-level" class="font-orbitron font-bold text-base sm:text-lg text-pink-300">LVL 1</div>
+                            </div>
+                            <div class="oled-visor rounded-xl py-2 px-1">
+                                <div class="font-mono-tech text-[9px] text-slate-400">TIME</div>
+                                <div id="hud-time" class="font-orbitron font-bold text-base sm:text-lg text-amber-300">30s</div>
+                            </div>
+                        </div>
+
+                        <!-- Segmented Timer Progress Bar -->
+                        <div class="w-full h-2 rounded-full bg-slate-900 border border-cyan-500/25 overflow-hidden mb-3.5">
+                            <div id="game-timer-bar" class="h-full bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 transition-all duration-200" style="width: 100%"></div>
+                        </div>
+
+                        <!-- Equation & Input Visor -->
+                        <div id="game-visor" class="oled-visor rounded-2xl p-4 mb-4 relative text-center">
+                            <div id="game-feedback-layer" class="absolute inset-0 pointer-events-none flex items-center justify-center"></div>
+                            <div class="font-mono-tech text-[10px] text-slate-400 tracking-widest mb-1">SOLVE EQUATION</div>
+                            <div id="game-equation" class="font-orbitron font-black text-3xl sm:text-4xl text-white neon-readout mb-2">12 + 8</div>
+                            <div class="inline-flex items-center justify-center min-w-[140px] px-4 py-1.5 rounded-xl border border-cyan-400/35 bg-slate-950/90 font-orbitron font-bold text-xl text-cyan-300">
+                                <span id="game-answer-input"></span><span class="animate-pulse ml-0.5 text-cyan-400">_</span>
+                            </div>
+                        </div>
+
+                        <!-- Game Keypad -->
+                        <div class="grid grid-cols-3 gap-2 mb-3">
+                            <button class="keycap-3d h-11 font-orbitron text-base" onclick="gameKey('7')">7</button>
+                            <button class="keycap-3d h-11 font-orbitron text-base" onclick="gameKey('8')">8</button>
+                            <button class="keycap-3d h-11 font-orbitron text-base" onclick="gameKey('9')">9</button>
+                            <button class="keycap-3d h-11 font-orbitron text-base" onclick="gameKey('4')">4</button>
+                            <button class="keycap-3d home-ridge h-11 font-orbitron text-base" onclick="gameKey('5')">5</button>
+                            <button class="keycap-3d h-11 font-orbitron text-base" onclick="gameKey('6')">6</button>
+                            <button class="keycap-3d h-11 font-orbitron text-base" onclick="gameKey('1')">1</button>
+                            <button class="keycap-3d h-11 font-orbitron text-base" onclick="gameKey('2')">2</button>
+                            <button class="keycap-3d h-11 font-orbitron text-base" onclick="gameKey('3')">3</button>
+                            <button class="keycap-3d keycap-danger h-11 font-orbitron text-xs" onclick="gameKey('DEL')">DEL</button>
+                            <button class="keycap-3d h-11 font-orbitron text-base" onclick="gameKey('0')">0</button>
+                            <button class="keycap-3d keycap-eq h-11 font-orbitron text-xs" onclick="gameKey('ENTER')">SUBMIT</button>
+                        </div>
+
+                        <button onclick="abortGame()" class="text-center font-mono-tech text-xs text-slate-400 hover:text-rose-400 transition py-1">
+                            [ ABORT SESSION ]
+                        </button>
+                    </div>
+
+                    <!-- Game Over Summary -->
+                    <div id="game-over-panel" class="hidden flex-col items-center text-center py-3">
+                        <div class="font-mono-tech text-xs tracking-widest text-rose-400 mb-1">SIMULATION COMPLETE</div>
+                        <h3 class="font-orbitron font-black text-3xl text-white mb-5">FINAL TELEMETRY</h3>
+
+                        <div class="grid grid-cols-3 gap-2.5 w-full mb-6">
+                            <div class="oled-visor rounded-2xl p-3">
+                                <div class="font-mono-tech text-[10px] text-slate-400">SCORE</div>
+                                <div id="summary-score" class="font-orbitron font-bold text-2xl text-cyan-300 mt-1">0</div>
+                            </div>
+                            <div class="oled-visor rounded-2xl p-3">
+                                <div class="font-mono-tech text-[10px] text-slate-400">HIGH SCORE</div>
+                                <div id="summary-high" class="font-orbitron font-bold text-2xl text-purple-300 mt-1">0</div>
+                            </div>
+                            <div class="oled-visor rounded-2xl p-3">
+                                <div class="font-mono-tech text-[10px] text-slate-400">MAX LEVEL</div>
+                                <div id="summary-level" class="font-orbitron font-bold text-2xl text-pink-300 mt-1">1</div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-3 w-full">
+                            <button onclick="startGame()" class="keycap-3d keycap-eq flex-1 py-3 rounded-xl font-orbitron text-xs font-bold tracking-wider">PLAY AGAIN</button>
+                            <button onclick="returnToLobby()" class="keycap-3d flex-1 py-3 rounded-xl font-orbitron text-xs font-bold tracking-wider">LOBBY</button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. HISTORY VIEW WITH SINGLE-ITEM DELETE (100% Stationary) -->
+        <section id="view-history" class="view-section flex-col items-center justify-center">
+            <div class="cyber-chassis hud-corners w-full max-w-2xl h-[78vh] rounded-3xl overflow-hidden flex flex-col">
+                <div class="led-rim-bar"></div>
+                <div class="p-5 sm:p-6 flex flex-col h-full overflow-hidden">
+                    <div class="flex items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="font-orbitron font-bold text-lg sm:text-xl tracking-wider">COMPUTATION LOGS</h2>
+                            <p class="font-mono-tech text-[11px] text-slate-400">Use, copy, or remove individual entries</p>
+                        </div>
+                        <button onclick="clearAllHistory()" class="keycap-3d keycap-danger px-3.5 py-2 rounded-xl font-orbitron text-xs font-bold tracking-wider">
+                            CLEAR ALL
+                        </button>
+                    </div>
+
+                    <div id="history-container" class="flex-1 overflow-y-auto cyber-scroll pr-1 flex flex-col gap-2.5">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. SETTINGS VIEW (100% Stationary) -->
+        <section id="view-settings" class="view-section flex-col items-center justify-center">
+            <div class="cyber-chassis hud-corners w-full max-w-2xl max-h-[80vh] rounded-3xl overflow-hidden flex flex-col">
+                <div class="led-rim-bar"></div>
+                <div class="p-5 sm:p-7 overflow-y-auto cyber-scroll flex flex-col gap-4">
+                    <div>
+                        <h2 class="font-orbitron font-bold text-lg sm:text-xl tracking-wider">SYSTEM CONFIGURATION</h2>
+                        <p class="font-mono-tech text-[11px] text-slate-400">Customize theme, audio engine, and 3D lighting optics</p>
+                    </div>
+
+                    <!-- Theme Toggle -->
+                    <div class="oled-visor rounded-2xl p-4 flex items-center justify-between gap-4">
+                        <div>
+                            <div class="font-orbitron font-bold text-sm">INTERFACE THEME</div>
+                            <div class="text-xs text-slate-400">Switch between Dark Obsidian and Light Aero chassis</div>
+                        </div>
+                        <button id="theme-toggle-btn" onclick="toggleTheme()" class="keycap-3d keycap-op px-4 py-2 rounded-xl font-orbitron text-xs font-bold">
+                            DARK MODE
+                        </button>
+                    </div>
+
+                    <!-- Sound FX Toggle -->
+                    <div class="oled-visor rounded-2xl p-4 flex items-center justify-between gap-4">
+                        <div>
+                            <div class="font-orbitron font-bold text-sm">MECHANICAL SOUND FX</div>
+                            <div class="text-xs text-slate-400">Soft tactile keyswitch thump &amp; micro-click audio</div>
+                        </div>
+                        <button id="sfx-toggle-btn" onclick="toggleSfx()" class="keycap-3d keycap-eq px-4 py-2 rounded-xl font-orbitron text-xs font-bold">
+                            ENABLED
+                        </button>
+                    </div>
+
+                    <!-- Game Music Toggle -->
+                    <div class="oled-visor rounded-2xl p-4 flex items-center justify-between gap-4">
+                        <div>
+                            <div class="font-orbitron font-bold text-sm">GAME MODE SYNTHWAVE</div>
+                            <div class="text-xs text-slate-400">Procedural bassline playing exclusively during active challenges</div>
+                        </div>
+                        <button id="music-toggle-btn" onclick="toggleMusicSetting()" class="keycap-3d keycap-eq px-4 py-2 rounded-xl font-orbitron text-xs font-bold">
+                            ENABLED
+                        </button>
+                    </div>
+
+                    <!-- Dynamic Lighting FX Mode Selector -->
+                    <div class="oled-visor rounded-2xl p-4 flex flex-col gap-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="font-orbitron font-bold text-sm">DYNAMIC LIGHTING FX</div>
+                                <div class="text-xs text-slate-400">Select ambient rim &amp; 3D core illumination palette</div>
+                            </div>
+                            <span id="settings-light-name" class="font-mono-tech text-xs text-cyan-300 font-bold">AUTO</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                            <button class="light-mode-btn keycap-3d keycap-eq py-2 font-mono-tech text-[11px] font-bold" data-lmode="AUTO" onclick="setLightingMode('AUTO')">AUTO</button>
+                            <button class="light-mode-btn keycap-3d py-2 font-mono-tech text-[11px] font-bold" data-lmode="CYBER CYAN" onclick="setLightingMode('CYBER CYAN')">CYAN</button>
+                            <button class="light-mode-btn keycap-3d py-2 font-mono-tech text-[11px] font-bold" data-lmode="QUANTUM VIOLET" onclick="setLightingMode('QUANTUM VIOLET')">VIOLET</button>
+                            <button class="light-mode-btn keycap-3d py-2 font-mono-tech text-[11px] font-bold" data-lmode="PRISM RGB" onclick="setLightingMode('PRISM RGB')">PRISM</button>
+                            <button class="light-mode-btn keycap-3d py-2 font-mono-tech text-[11px] font-bold" data-lmode="OVERDRIVE" onclick="setLightingMode('OVERDRIVE')">OVERDRIVE</button>
+                        </div>
+                    </div>
+
+                    <!-- Lighting Intensity Selector -->
+                    <div class="oled-visor rounded-2xl p-4 flex items-center justify-between gap-4">
+                        <div>
+                            <div class="font-orbitron font-bold text-sm">LIGHTING INTENSITY</div>
+                            <div class="text-xs text-slate-400">Adjust neon bloom &amp; specular rim brightness</div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button class="lint-btn keycap-3d px-3 py-2 font-mono-tech text-xs font-bold" data-lint="0.5" onclick="setLightingIntensity(0.5, this)">50%</button>
+                            <button class="lint-btn keycap-3d keycap-eq px-3 py-2 font-mono-tech text-xs font-bold" data-lint="1" onclick="setLightingIntensity(1, this)">100%</button>
+                            <button class="lint-btn keycap-3d px-3 py-2 font-mono-tech text-xs font-bold" data-lint="1.45" onclick="setLightingIntensity(1.45, this)">145%</button>
+                        </div>
+                    </div>
+
+                    <!-- 3D Background Toggle -->
+                    <div class="oled-visor rounded-2xl p-4 flex items-center justify-between gap-4">
+                        <div>
+                            <div class="font-orbitron font-bold text-sm">3D HOLOGRAPHIC SCENE</div>
+                            <div class="text-xs text-slate-400">Astrolabe rings, quantum core &amp; floating math symbols</div>
+                        </div>
+                        <button id="bg3d-toggle-btn" onclick="toggleBg3D()" class="keycap-3d keycap-eq px-4 py-2 rounded-xl font-orbitron text-xs font-bold">
+                            ENABLED
+                        </button>
+                    </div>
+
+                    <!-- Reset High Scores -->
+                    <div class="oled-visor rounded-2xl p-4 flex items-center justify-between gap-4">
+                        <div>
+                            <div class="font-orbitron font-bold text-sm text-rose-300">RESET ARENA RECORDS</div>
+                            <div class="text-xs text-slate-400">Clear stored high scores for Easy, Medium &amp; Hard</div>
+                        </div>
+                        <button onclick="resetHighScores()" class="keycap-3d keycap-danger px-4 py-2 rounded-xl font-orbitron text-xs font-bold">
+                            RESET SCORES
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Neon Toast Notification -->
+    <div id="neon-toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-250 px-4 py-2.5 rounded-xl border border-cyan-400/60 bg-slate-950/95 text-cyan-200 font-mono-tech text-xs shadow-[0_0_24px_rgba(0,240,255,0.35)]">
+        Notification
+    </div>
+
+    <script>
+        /* =========================================================
+           1. STATE & PERSISTENCE
+        ========================================================= */
+        const state = {
+            activeView: 'view-home',
+            theme: localStorage.getItem('cv_theme') || 'dark',
+            sfxEnabled: localStorage.getItem('cv_sfx') !== 'false',
+            musicEnabled: localStorage.getItem('cv_music') !== 'false',
+            bg3dEnabled: localStorage.getItem('cv_bg3d') !== 'false',
+            lightingMode: localStorage.getItem('cv_light_mode') || 'AUTO',
+            lightingIntensity: parseFloat(localStorage.getItem('cv_light_int') || '1'),
+            angleMode: 'DEG',
+            history: JSON.parse(localStorage.getItem('cv_history') || '[]'),
+            highScores: JSON.parse(localStorage.getItem('cv_highscores') || '{"easy":0,"medium":0,"hard":0}')
+        };
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const toast = document.getElementById('neon-toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-3');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-3');
+            }, 2200);
+        }
+
+        /* =========================================================
+           2. WEB AUDIO API (SOFT MECHANICAL SFX + GAME-ONLY MUSIC)
+        ========================================================= */
+        let audioCtx = null;
+        let noiseBuffer = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new Ctx();
+                const len = Math.floor(audioCtx.sampleRate * 0.04);
+                noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+                const data = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < len; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+                }
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playKeySound() {
+            if (!state.sfxEnabled) return;
+            try {
+                ensureAudio();
+                const now = audioCtx.currentTime;
+
+                // Subtle low tactile switch thump
+                const osc = audioCtx.createOscillator();
+                const oscGain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(175, now);
+                osc.frequency.exponentialRampToValueAtTime(52, now + 0.028);
+
+                oscGain.gain.setValueAtTime(0.001, now);
+                oscGain.gain.linearRampToValueAtTime(0.065, now + 0.004);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+
+                osc.connect(oscGain);
+                oscGain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.035);
+
+                // Soft filtered micro-click
+                const src = audioCtx.createBufferSource();
+                src.buffer = noiseBuffer;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 3100;
+                filter.Q.value = 1.2;
+
+                const clickGain = audioCtx.createGain();
+                clickGain.gain.setValueAtTime(0.001, now);
+                clickGain.gain.linearRampToValueAtTime(0.09, now + 0.002);
+                clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.024);
+
+                src.connect(filter);
+                filter.connect(clickGain);
+                clickGain.connect(audioCtx.destination);
+                src.start(now);
+            } catch (e) {}
+        }
+
+        // Procedural Synthwave Music (Plays EXCLUSIVELY during active Game Mode)
+        let musicPlaying = false;
+        let musicTimer = null;
+        let nextStepTime = 0;
+        let stepIdx = 0;
+        const synthNotes = [65.41, 65.41, 77.78, 65.41, 98.00, 65.41, 87.31, 77.78];
+
+        function scheduleSynthStep(time) {
+            if (!audioCtx || !musicPlaying) return;
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(synthNotes[stepIdx % synthNotes.length], time);
+
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(160, time);
+            filter.frequency.exponentialRampToValueAtTime(980, time + 0.04);
+            filter.frequency.exponentialRampToValueAtTime(160, time + 0.19);
+
+            gain.gain.setValueAtTime(0.001, time);
+            gain.gain.linearRampToValueAtTime(0.06, time + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.2);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(time);
+            osc.stop(time + 0.21);
+        }
+
+        function musicScheduler() {
+            if (!musicPlaying) return;
+            while (nextStepTime < audioCtx.currentTime + 0.12) {
+                scheduleSynthStep(nextStepTime);
+                nextStepTime += (60 / 128) * 0.5;
+                stepIdx++;
+            }
+            musicTimer = setTimeout(musicScheduler, 30);
+        }
+
+        function startGameMusic() {
+            if (!state.musicEnabled || musicPlaying) return;
+            ensureAudio();
+            musicPlaying = true;
+            stepIdx = 0;
+            nextStepTime = audioCtx.currentTime + 0.05;
+            musicScheduler();
+        }
+
+        function stopGameMusic() {
+            musicPlaying = false;
+            clearTimeout(musicTimer);
+        }
+
+        document.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('.keycap-3d') || e.target.closest('.nav-tab') || e.target.closest('#header-light-btn')) {
+                playKeySound();
+            }
+        });
+
+        /* =========================================================
+           3. OPTICAL CURSOR SHEEN & DYNAMIC LIGHTING ENGINE
+        ========================================================= */
+        document.addEventListener('pointermove', (e) => {
+            const x = (e.clientX / window.innerWidth) * 100;
+            const y = (e.clientY / window.innerHeight) * 100;
+            document.documentElement.style.setProperty('--mx', x.toFixed(1) + '%');
+            document.documentElement.style.setProperty('--my', y.toFixed(1) + '%');
+        }, { passive: true });
+
+        const LIGHTING_MODES = ['AUTO', 'CYBER CYAN', 'QUANTUM VIOLET', 'PRISM RGB', 'OVERDRIVE'];
+        const PALETTES = {
+            'CYBER CYAN':     { p: '#00f0ff', s: '#38bdf8', t: '#818cf8', hex1: 0x00f0ff, hex2: 0x38bdf8 },
+            'QUANTUM VIOLET': { p: '#c084fc', s: '#a855f7', t: '#ec4899', hex1: 0xc084fc, hex2: 0xec4899 },
+            'PRISM RGB':      { p: '#22d3ee', s: '#f472b6', t: '#a78bfa', hex1: 0x22d3ee, hex2: 0xf472b6 },
+            'OVERDRIVE':      { p: '#fbbf24', s: '#f97316', t: '#ec4899', hex1: 0xfbbf24, hex2: 0xec4899 }
+        };
+
+        let activeHex1 = 0x00f0ff;
+        let activeHex2 = 0xa855f7;
+
+        function applyLightingPalette() {
+            let mode = state.lightingMode;
+            let pal;
+
+            if (mode === 'AUTO') {
+                if (state.activeView === 'view-sci') {
+                    pal = PALETTES['QUANTUM VIOLET'];
+                } else if (state.activeView === 'view-game') {
+                    if (gameState.active && gameState.combo >= 5) pal = PALETTES['OVERDRIVE'];
+                    else if (gameState.active && gameState.combo >= 3) pal = PALETTES['QUANTUM VIOLET'];
+                    else pal = { p: '#00f0ff', s: '#ec4899', t: '#a855f7', hex1: 0x00f0ff, hex2: 0xec4899 };
+                } else {
+                    pal = { p: '#00f0ff', s: '#a855f7', t: '#38bdf8', hex1: 0x00f0ff, hex2: 0xa855f7 };
+                }
+            } else {
+                pal = PALETTES[mode] || PALETTES['CYBER CYAN'];
+            }
+
+            const root = document.documentElement;
+            root.style.setProperty('--accent-primary', pal.p);
+            root.style.setProperty('--accent-secondary', pal.s);
+            root.style.setProperty('--accent-tertiary', pal.t);
+            root.style.setProperty('--light-intensity', state.lightingIntensity);
+
+            activeHex1 = pal.hex1;
+            activeHex2 = pal.hex2;
+
+            document.getElementById('header-light-label').textContent = `LIGHT: ${state.lightingMode}`;
+            const dot = document.getElementById('header-light-dot');
+            dot.style.backgroundColor = pal.p;
+            dot.style.boxShadow = `0 0 8px ${pal.p}`;
+
+            const settingsName = document.getElementById('settings-light-name');
+            if (settingsName) settingsName.textContent = state.lightingMode;
+
+            document.querySelectorAll('.light-mode-btn').forEach(btn => {
+                btn.classList.toggle('keycap-eq', btn.dataset.lmode === state.lightingMode);
+            });
+            document.querySelectorAll('.lint-btn').forEach(btn => {
+                btn.classList.toggle('keycap-eq', parseFloat(btn.dataset.lint) === state.lightingIntensity);
+            });
+        }
+
+        function cycleLightingMode() {
+            const idx = LIGHTING_MODES.indexOf(state.lightingMode);
+            state.lightingMode = LIGHTING_MODES[(idx + 1) % LIGHTING_MODES.length];
+            localStorage.setItem('cv_light_mode', state.lightingMode);
+            applyLightingPalette();
+            showToast(`Lighting FX: ${state.lightingMode}`);
+        }
+
+        function setLightingMode(mode) {
+            state.lightingMode = mode;
+            localStorage.setItem('cv_light_mode', mode);
+            applyLightingPalette();
+        }
+
+        function setLightingIntensity(val) {
+            state.lightingIntensity = val;
+            localStorage.setItem('cv_light_int', String(val));
+            applyLightingPalette();
+        }
+
+        /* =========================================================
+           4. NAVIGATION (100% STATIONARY VIEW SWITCHING)
+        ========================================================= */
+        function switchView(viewId) {
+            if (state.activeView === 'view-game' && viewId !== 'view-game' && gameState.active) {
+                stopGameSession(false);
+            }
+
+            state.activeView = viewId;
+            document.querySelectorAll('.view-section').forEach(sec => {
+                sec.classList.toggle('active', sec.id === viewId);
+            });
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.view === viewId);
+            });
+
+            if (viewId === 'view-history') renderHistory();
+            applyLightingPalette();
+        }
+
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => switchView(tab.dataset.view));
+        });
+
+        /* =========================================================
+           5. OVERFLOW-SAFE DISPLAY HELPER & VISOR PULSE
+        ========================================================= */
+        function updateVisorLine(el, text, baseRem) {
+            el.textContent = text;
+            const len = text.length;
+            let size = baseRem;
+            if (len > 22) size = baseRem * 0.52;
+            else if (len > 16) size = baseRem * 0.64;
+            else if (len > 11) size = baseRem * 0.78;
+            el.style.fontSize = size.toFixed(2) + 'rem';
+            requestAnimationFrame(() => {
+                el.scrollLeft = el.scrollWidth;
+            });
+        }
+
+        function pulseVisor(visorId) {
+            const el = document.getElementById(visorId);
+            if (!el) return;
+            el.classList.add('visor-pulse');
+            clearTimeout(el._pulseTimer);
+            el._pulseTimer = setTimeout(() => el.classList.remove('visor-pulse'), 180);
+        }
+
+        /* =========================================================
+           6. BASIC CALCULATOR ENGINE
+        ========================================================= */
+        let basicExpr = '';
+        let basicCurrent = '0';
+        let basicJustEvaluated = false;
+
+        function renderBasic() {
+            const exprEl = document.getElementById('basic-expr');
+            const dispEl = document.getElementById('basic-display');
+            exprEl.textContent = basicExpr;
+            requestAnimationFrame(() => { exprEl.scrollLeft = exprEl.scrollWidth; });
+            updateVisorLine(dispEl, basicCurrent, 2.15);
+            pulseVisor('basic-visor');
+        }
+
+        function evaluateMathString(raw) {
+            try {
+                let expr = raw
+                    .replace(/×/g, '*')
+                    .replace(/÷/g, '/')
+                    .replace(/−/g, '-');
+                // Handle percentage numbers like 50% -> (50/100)
+                expr = expr.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+                if (/[^0-9+\-*/().\s]/.test(expr)) return 'ERROR';
+                const val = Function('"use strict"; return (' + expr + ')')();
+                if (typeof val !== 'number' || !isFinite(val)) return 'ERROR';
+                return String(Math.round(val * 1e10) / 1e10);
+            } catch {
+                return 'ERROR';
+            }
+        }
+
+        function basicPress(key) {
+            const badge = document.getElementById('basic-op-badge');
+            if (key === 'AC') {
+                basicExpr = '';
+                basicCurrent = '0';
+                basicJustEvaluated = false;
+                badge.textContent = 'CLEARED';
+            } else if (key === 'DEL') {
+                if (basicCurrent === 'ERROR' || basicJustEvaluated) {
+                    basicCurrent = '0';
+                    basicJustEvaluated = false;
+                } else {
+                    basicCurrent = basicCurrent.length > 1 ? basicCurrent.slice(0, -1) : '0';
+                }
+                badge.textContent = 'EDIT';
+            } else if (key === '+/-') {
+                if (basicCurrent !== '0' && basicCurrent !== 'ERROR') {
+                    basicCurrent = basicCurrent.startsWith('-') ? basicCurrent.slice(1) : '-' + basicCurrent;
+                }
+            } else if (key === '%') {
+                if (basicCurrent !== 'ERROR') {
+                    const num = parseFloat(basicCurrent);
+                    if (!isNaN(num)) {
+                        basicCurrent = String(Math.round((num / 100) * 1e10) / 1e10);
+                    }
+                }
+            } else if (['+', '-', '*', '/'].includes(key)) {
+                const sym = key === '*' ? '×' : key === '/' ? '÷' : key === '-' ? '−' : '+';
+                if (basicCurrent === 'ERROR') basicCurrent = '0';
+                if (basicExpr && !basicJustEvaluated && /[+\-×÷−]\s$/.test(basicExpr) && basicCurrent === '0') {
+                    basicExpr = basicExpr.slice(0, -2) + sym + ' ';
+                } else {
+                    basicExpr = (basicJustEvaluated ? basicCurrent : basicExpr + basicCurrent) + ' ' + sym + ' ';
+                    basicCurrent = '0';
+                }
+                basicJustEvaluated = false;
+                badge.textContent = 'CHAINING';
+            } else if (key === '=') {
+                const fullExpr = (basicExpr + basicCurrent).trim();
+                if (!fullExpr || basicCurrent === 'ERROR') return;
+                const result = evaluateMathString(fullExpr);
+                basicExpr = fullExpr + ' =';
+                basicCurrent = result;
+                basicJustEvaluated = true;
+                badge.textContent = result === 'ERROR' ? 'ERR' : 'COMPUTED';
+                if (result !== 'ERROR') {
+                    addHistoryEntry(fullExpr, result, 'BASIC');
+                }
+            } else {
+                // Digit or decimal
+                if (basicCurrent === 'ERROR' || basicJustEvaluated) {
+                    basicExpr = '';
+                    basicCurrent = key === '.' ? '0.' : key;
+                    basicJustEvaluated = false;
+                } else if (key === '.') {
+                    if (!basicCurrent.includes('.')) basicCurrent += '.';
+                } else {
+                    basicCurrent = basicCurrent === '0' ? key : basicCurrent + key;
+                }
+                badge.textContent = 'INPUT';
+            }
+            renderBasic();
+        }
+
+        /* =========================================================
+           7. SCIENTIFIC CALCULATOR ENGINE
+        ========================================================= */
+        let sciInputStr = '0';
+        let sciLastExpr = '';
+        let sciJustEvaluated = false;
+
+        function toggleAngleMode() {
+            state.angleMode = state.angleMode === 'DEG' ? 'RAD' : 'DEG';
+            document.getElementById('angle-toggle-btn').textContent = `MODE: ${state.angleMode}`;
+            document.getElementById('sci-angle-indicator').textContent = `ANGLE: ${state.angleMode}`;
+            showToast(`Angle Unit: ${state.angleMode}`);
+        }
+
+        function renderSci() {
+            const exprEl = document.getElementById('sci-expr');
+            const dispEl = document.getElementById('sci-display');
+            exprEl.textContent = sciLastExpr;
+            requestAnimationFrame(() => { exprEl.scrollLeft = exprEl.scrollWidth; });
+            updateVisorLine(dispEl, sciInputStr, 1.85);
+            pulseVisor('sci-visor');
+        }
+
+        function factorial(n) {
+            if (n < 0 || !Number.isInteger(n) || n > 170) return NaN;
+            let r = 1;
+            for (let i = 2; i <= n; i++) r *= i;
+            return r;
+        }
+
+        function evaluateScientific(raw) {
+            try {
+                let expr = raw
+                    .replace(/×/g, '*')
+                    .replace(/÷/g, '/')
+                    .replace(/−/g, '-')
+                    .replace(/π/g, '(Math.PI)')
+                    .replace(/\be\b/g, '(Math.E)')
+                    .replace(/(\d+(?:\.\d+)?)!/g, 'fact($1)')
+                    .replace(/(\d+(?:\.\d+)?)%/g, '($1/100)')
+                    .replace(/\^/g, '**');
+
+                // Auto-close unclosed parentheses
+                const openCount = (expr.match(/\(/g) || []).length;
+                const closeCount = (expr.match(/\)/g) || []).length;
+                if (openCount > closeCount) {
+                    expr += ')'.repeat(openCount - closeCount);
+                }
+
+                const toRad = (x) => state.angleMode === 'DEG' ? (x * Math.PI) / 180 : x;
+                const fromRad = (x) => state.angleMode === 'DEG' ? (x * 180) / Math.PI : x;
+
+                const scope = {
+                    sin: (x) => Math.sin(toRad(x)),
+                    cos: (x) => Math.cos(toRad(x)),
+                    tan: (x) => {
+                        if (state.angleMode === 'DEG' && Math.abs(x % 180) === 90) return NaN;
+                        return Math.tan(toRad(x));
+                    },
+                    asin: (x) => fromRad(Math.asin(x)),
+                    acos: (x) => fromRad(Math.acos(x)),
+                    atan: (x) => fromRad(Math.atan(x)),
+                    log: (x) => Math.log10(x),
+                    ln: (x) => Math.log(x),
+                    sqrt: (x) => Math.sqrt(x),
+                    abs: (x) => Math.abs(x),
+                    fact: (x) => factorial(x)
+                };
+
+                const fn = new Function(...Object.keys(scope), `"use strict"; return (${expr});`);
+                const val = fn(...Object.values(scope));
+                if (typeof val !== 'number' || !isFinite(val)) return 'ERROR';
+                return String(Math.round(val * 1e10) / 1e10);
+            } catch {
+                return 'ERROR';
+            }
+        }
+
+        function sciPress(token) {
+            if (token === 'AC') {
+                sciInputStr = '0';
+                sciLastExpr = '';
+                sciJustEvaluated = false;
+            } else if (token === 'DEL') {
+                if (sciInputStr === 'ERROR' || sciJustEvaluated) {
+                    sciInputStr = '0';
+                    sciJustEvaluated = false;
+                } else {
+                    sciInputStr = sciInputStr.length > 1 ? sciInputStr.slice(0, -1) : '0';
+                }
+            } else if (token === '+/-') {
+                if (sciInputStr !== '0' && sciInputStr !== 'ERROR') {
+                    sciInputStr = sciInputStr.startsWith('-') ? sciInputStr.slice(1) : '-' + sciInputStr;
+                }
+            } else if (token === 'inv') {
+                if (sciInputStr !== 'ERROR') {
+                    sciInputStr = `1/(${sciInputStr})`;
+                    sciJustEvaluated = false;
+                }
+            } else if (token === '=') {
+                if (sciInputStr === 'ERROR') return;
+                const exprToSave = sciInputStr;
+                const res = evaluateScientific(sciInputStr);
+                sciLastExpr = exprToSave + ' =';
+                sciInputStr = res;
+                sciJustEvaluated = true;
+                if (res !== 'ERROR') {
+                    addHistoryEntry(exprToSave, res, 'SCI');
+                }
+            } else {
+                const mapTok = token === '*' ? '×' : token === '/' ? '÷' : token === '-' ? '−' : token === 'pi' ? 'π' : token;
+                const isOperator = ['+', '−', '×', '÷', '^', '^2', '^3', '!', '%'].includes(mapTok);
+
+                if (sciInputStr === 'ERROR' || (sciJustEvaluated && !isOperator)) {
+                    sciLastExpr = '';
+                    sciInputStr = mapTok === '.' ? '0.' : mapTok;
+                    sciJustEvaluated = false;
+                } else if (sciInputStr === '0' && !isOperator && mapTok !== '.') {
+                    sciInputStr = mapTok;
+                } else {
+                    sciInputStr += mapTok;
+                    sciJustEvaluated = false;
+                }
+            }
+            renderSci();
+        }
+
+        /* =========================================================
+           8. HISTORY SYSTEM WITH SINGLE-ITEM DELETE
+        ========================================================= */
+        function updateHistoryBadge() {
+            document.getElementById('history-badge').textContent = state.history.length;
+        }
+
+        function saveHistory() {
+            localStorage.setItem('cv_history', JSON.stringify(state.history));
+            updateHistoryBadge();
+        }
+
+        function addHistoryEntry(expr, result, mode) {
+            state.history.unshift({
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                expr,
+                result,
+                mode,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            });
+            if (state.history.length > 50) state.history.pop();
+            saveHistory();
+        }
+
+        function useHistoryItem(id) {
+            const item = state.history.find(h => h.id === id);
+            if (!item) return;
+            basicExpr = item.expr + ' =';
+            basicCurrent = item.result;
+            basicJustEvaluated = true;
+            switchView('view-calc');
+            renderBasic();
+            showToast(`Loaded ${item.result} into Calculator`);
+        }
+
+        function copyHistoryItem(id) {
+            const item = state.history.find(h => h.id === id);
+            if (!item) return;
+            const ta = document.createElement('textarea');
+            ta.value = item.result;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Copied: ${item.result}`);
+            } catch {
+                showToast('Copy failed');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function deleteHistoryItem(id, btnEl) {
+            const card = btnEl ? btnEl.closest('.history-card') : null;
+            const commitDelete = () => {
+                state.history = state.history.filter(h => h.id !== id);
+                saveHistory();
+                renderHistory();
+                showToast('Deleted 1 item from history');
+            };
+            if (card) {
+                card.classList.add('removing');
+                setTimeout(commitDelete, 220);
+            } else {
+                commitDelete();
+            }
+        }
+
+        function clearAllHistory() {
+            if (state.history.length === 0) return;
+            state.history = [];
+            saveHistory();
+            renderHistory();
+            showToast('All history cleared');
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('history-container');
+            if (state.history.length === 0) {
+                container.innerHTML = `
+                    <div class="oled-visor rounded-2xl p-10 text-center my-auto">
+                        <div class="font-orbitron text-sm text-slate-400 mb-1">NO COMPUTATION LOGS</div>
+                        <div class="font-mono-tech text-xs text-slate-500">Completed calculations will appear here automatically.</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = state.history.map(item => `
+                <div class="history-card oled-visor rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 font-mono-tech text-[10px] text-slate-400 mb-0.5">
+                            <span class="px-1.5 py-0.2 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">${item.mode}</span>
+                            <span>${item.timestamp}</span>
+                        </div>
+                        <div class="font-mono-tech text-xs text-slate-400 truncate">${item.expr}</div>
+                        <div class="font-orbitron font-bold text-lg text-cyan-300 truncate">= ${item.result}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="useHistoryItem(${item.id})" class="keycap-3d keycap-op px-2.5 py-1.5 rounded-lg font-orbitron text-[10px] font-bold" title="Load into Calculator">
+                            USE
+                        </button>
+                        <button onclick="copyHistoryItem(${item.id})" class="keycap-3d px-2.5 py-1.5 rounded-lg font-orbitron text-[10px] font-bold" title="Copy Result">
+                            COPY
+                        </button>
+                        <button onclick="deleteHistoryItem(${item.id}, this)" class="keycap-3d keycap-danger w-8 h-8 rounded-lg font-orbitron text-xs font-bold" title="Delete 1 Item">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        /* =========================================================
+           9. GAME MODE (CALCVERSE CHALLENGE)
+        ========================================================= */
+        const gameState = {
+            active: false,
+            difficulty: 'easy',
+            duration: 30,
+            timeLeft: 30,
+            score: 0,
+            combo: 1,
+            level: 1,
+            solvedCount: 0,
+            answer: 0,
+            input: '',
+            timerId: null
+        };
+
+        function updateLobbyUI() {
+            document.getElementById('lobby-high-score').textContent = state.highScores[gameState.difficulty] || 0;
+            document.getElementById('lobby-tier-label').textContent = `${gameState.difficulty.toUpperCase()} // ${gameState.duration}S`;
+        }
+
+        function selectDifficulty(diff, btn) {
+            gameState.difficulty = diff;
+            document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('keycap-eq'));
+            btn.classList.add('keycap-eq');
+            updateLobbyUI();
+        }
+
+        function selectDuration(dur, btn) {
+            gameState.duration = dur;
+            document.querySelectorAll('.dur-btn').forEach(b => b.classList.remove('keycap-eq'));
+            btn.classList.add('keycap-eq');
+            updateLobbyUI();
+        }
+
+        function generateChallengeEquation() {
+            const diff = gameState.difficulty;
+            const lvl = gameState.level;
+            let a, b, op, ans;
+
+            if (diff === 'easy') {
+                op = Math.random() > 0.45 ? '+' : '-';
+                a = Math.floor(Math.random() * (12 + lvl * 4)) + 2;
+                b = Math.floor(Math.random() * (12 + lvl * 3)) + 1;
+                if (op === '-' && a < b) [a, b] = [b, a];
+                ans = op === '+' ? a + b : a - b;
+            } else if (diff === 'medium') {
+                const ops = ['+', '-', '×'];
+                op = ops[Math.floor(Math.random() * ops.length)];
+                if (op === '×') {
+                    a = Math.floor(Math.random() * (9 + lvl)) + 3;
+                    b = Math.floor(Math.random() * 11) + 2;
+                    ans = a * b;
+                } else {
+                    a = Math.floor(Math.random() * (40 + lvl * 8)) + 10;
+                    b = Math.floor(Math.random() * (30 + lvl * 5)) + 5;
+                    if (op === '-' && a < b) [a, b] = [b, a];
+                    ans = op === '+' ? a + b : a - b;
+                }
+            } else {
+                const ops = ['+', '-', '×', '÷'];
+                op = ops[Math.floor(Math.random() * ops.length)];
+                if (op === '÷') {
+                    b = Math.floor(Math.random() * 12) + 3;
+                    ans = Math.floor(Math.random() * (10 + lvl * 2)) + 3;
+                    a = b * ans;
+                } else if (op === '×') {
+                    a = Math.floor(Math.random() * (14 + lvl * 2)) + 6;
+                    b = Math.floor(Math.random() * 12) + 4;
+                    ans = a * b;
+                } else {
+                    a = Math.floor(Math.random() * (90 + lvl * 15)) + 20;
+                    b = Math.floor(Math.random() * (70 + lvl * 10)) + 12;
+                    if (op === '-' && a < b) [a, b] = [b, a];
+                    ans = op === '+' ? a + b : a - b;
+                }
+            }
+
+            gameState.answer = ans;
+            gameState.input = '';
+            document.getElementById('game-equation').textContent = `${a} ${op} ${b}`;
+            document.getElementById('game-answer-input').textContent = '';
+        }
+
+        function spawnScorePopup(text, isGood) {
+            const layer = document.getElementById('game-feedback-layer');
+            const el = document.createElement('div');
+            el.className = `score-popup font-orbitron font-bold text-sm px-3 py-1 rounded-full ${isGood ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/50' : 'bg-rose-500/25 text-rose-300 border border-rose-400/50'}`;
+            el.textContent = text;
+            layer.innerHTML = '';
+            layer.appendChild(el);
+        }
+
+        function updateGameHUD() {
+            document.getElementById('hud-score').textContent = gameState.score;
+            document.getElementById('hud-combo').textContent = `x${gameState.combo}`;
+            document.getElementById('hud-level').textContent = `LVL ${gameState.level}`;
+            document.getElementById('hud-time').textContent = `${gameState.timeLeft}s`;
+            const pct = Math.max(0, Math.min(100, (gameState.timeLeft / gameState.duration) * 100));
+            document.getElementById('game-timer-bar').style.width = pct + '%';
+        }
+
+        function startGame() {
+            gameState.active = true;
+            gameState.timeLeft = gameState.duration;
+            gameState.score = 0;
+            gameState.combo = 1;
+            gameState.level = 1;
+            gameState.solvedCount = 0;
+            gameState.input = '';
+
+            document.getElementById('game-lobby').classList.add('hidden');
+            document.getElementById('game-over-panel').classList.add('hidden');
+            document.getElementById('game-arena').classList.remove('hidden');
+            document.getElementById('game-arena').classList.add('flex');
+
+            applyLightingPalette();
+            startGameMusic();
+            generateChallengeEquation();
+            updateGameHUD();
+
+            clearInterval(gameState.timerId);
+            gameState.timerId = setInterval(() => {
+                gameState.timeLeft--;
+                updateGameHUD();
+                if (gameState.timeLeft <= 0) {
+                    stopGameSession(true);
+                }
+            }, 1000);
+        }
+
+        function gameKey(k) {
+            if (!gameState.active) return;
+            if (k === 'DEL') {
+                gameState.input = gameState.input.slice(0, -1);
+                document.getElementById('game-answer-input').textContent = gameState.input;
+            } else if (k === 'ENTER') {
+                if (gameState.input === '') return;
+                const visor = document.getElementById('game-visor');
+                visor.classList.remove('flash-emerald', 'flash-crimson');
+                void visor.offsetWidth;
+
+                if (parseInt(gameState.input, 10) === gameState.answer) {
+                    const basePts = gameState.difficulty === 'hard' ? 30 : gameState.difficulty === 'medium' ? 20 : 10;
+                    const earned = basePts * gameState.combo;
+                    gameState.score += earned;
+                    gameState.solvedCount++;
+                    gameState.combo++;
+                    if (gameState.solvedCount % 4 === 0) gameState.level++;
+                    gameState.timeLeft = Math.min(gameState.duration, gameState.timeLeft + 1);
+
+                    visor.classList.add('flash-emerald');
+                    spawnScorePopup(`+${earned} // x${gameState.combo - 1}`, true);
+                    applyLightingPalette();
+                    generateChallengeEquation();
+                } else {
+                    gameState.combo = 1;
+                    gameState.input = '';
+                    document.getElementById('game-answer-input').textContent = '';
+                    visor.classList.add('flash-crimson');
+                    spawnScorePopup('MISS // COMBO RESET', false);
+                    applyLightingPalette();
+                }
+                updateGameHUD();
+            } else {
+                if (gameState.input.length < 6) {
+                    gameState.input += k;
+                    document.getElementById('game-answer-input').textContent = gameState.input;
+                }
+            }
+        }
+
+        function stopGameSession(completed) {
+            gameState.active = false;
+            clearInterval(gameState.timerId);
+            stopGameMusic();
+
+            if (gameState.score > (state.highScores[gameState.difficulty] || 0)) {
+                state.highScores[gameState.difficulty] = gameState.score;
+                localStorage.setItem('cv_highscores', JSON.stringify(state.highScores));
+            }
+            applyLightingPalette();
+
+            document.getElementById('game-arena').classList.add('hidden');
+            document.getElementById('game-arena').classList.remove('flex');
+
+            if (completed) {
+                document.getElementById('summary-score').textContent = gameState.score;
+                document.getElementById('summary-high').textContent = state.highScores[gameState.difficulty];
+                document.getElementById('summary-level').textContent = gameState.level;
+                document.getElementById('game-over-panel').classList.remove('hidden');
+                document.getElementById('game-over-panel').classList.add('flex');
+            } else {
+                returnToLobby();
+            }
+        }
+
+        function abortGame() {
+            stopGameSession(false);
+        }
+
+        function returnToLobby() {
+            document.getElementById('game-over-panel').classList.add('hidden');
+            document.getElementById('game-over-panel').classList.remove('flex');
+            document.getElementById('game-lobby').classList.remove('hidden');
+            updateLobbyUI();
+        }
+
+        /* =========================================================
+           10. SETTINGS CONTROLS
+        ========================================================= */
+        function syncSettingsUI() {
+            document.documentElement.setAttribute('data-theme', state.theme);
+            document.getElementById('theme-toggle-btn').textContent = state.theme === 'dark' ? 'DARK MODE' : 'LIGHT MODE';
+
+            const sfxBtn = document.getElementById('sfx-toggle-btn');
+            sfxBtn.textContent = state.sfxEnabled ? 'ENABLED' : 'MUTED';
+            sfxBtn.classList.toggle('keycap-eq', state.sfxEnabled);
+
+            const musBtn = document.getElementById('music-toggle-btn');
+            musBtn.textContent = state.musicEnabled ? 'ENABLED' : 'MUTED';
+            musBtn.classList.toggle('keycap-eq', state.musicEnabled);
+
+            const bgBtn = document.getElementById('bg3d-toggle-btn');
+            bgBtn.textContent = state.bg3dEnabled ? 'ENABLED' : 'DISABLED';
+            bgBtn.classList.toggle('keycap-eq', state.bg3dEnabled);
+            document.getElementById('bg-canvas').style.opacity = state.bg3dEnabled ? '1' : '0';
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            localStorage.setItem('cv_theme', state.theme);
+            syncSettingsUI();
+            showToast(`Theme: ${state.theme.toUpperCase()}`);
+        }
+
+        function toggleSfx() {
+            state.sfxEnabled = !state.sfxEnabled;
+            localStorage.setItem('cv_sfx', String(state.sfxEnabled));
+            syncSettingsUI();
+        }
+
+        function toggleMusicSetting() {
+            state.musicEnabled = !state.musicEnabled;
+            localStorage.setItem('cv_music', String(state.musicEnabled));
+            if (!state.musicEnabled) stopGameMusic();
+            else if (gameState.active) startGameMusic();
+            syncSettingsUI();
+        }
+
+        function toggleBg3D() {
+            state.bg3dEnabled = !state.bg3dEnabled;
+            localStorage.setItem('cv_bg3d', String(state.bg3dEnabled));
+            syncSettingsUI();
+        }
+
+        function resetHighScores() {
+            state.highScores = { easy: 0, medium: 0, hard: 0 };
+            localStorage.setItem('cv_highscores', JSON.stringify(state.highScores));
+            updateLobbyUI();
+            showToast('Arena high scores reset');
+        }
+
+        /* =========================================================
+           11. KEYBOARD SUPPORT
+        ========================================================= */
+        document.addEventListener('keydown', (e) => {
+            const k = e.key;
+            if (['Enter', '/', ' '].includes(k) && document.activeElement.tagName === 'BUTTON') {
+                e.preventDefault();
+            }
+
+            // Visual keycap depression feedback
+            const selectorKey = k === '=' ? 'Enter' : k;
+            const matchingBtn = document.querySelector(`#${state.activeView} .keycap-3d[data-key="${selectorKey}"]`);
+            if (matchingBtn) {
+                matchingBtn.classList.add('is-pressed');
+                setTimeout(() => matchingBtn.classList.remove('is-pressed'), 120);
+            }
+
+            if (state.activeView === 'view-calc') {
+                if (/^[0-9.+\-*/%]$/.test(k)) { playKeySound(); basicPress(k); }
+                else if (k === 'Enter' || k === '=') { playKeySound(); basicPress('='); }
+                else if (k === 'Backspace') { playKeySound(); basicPress('DEL'); }
+                else if (k === 'Escape') { playKeySound(); basicPress('AC'); }
+            } else if (state.activeView === 'view-sci') {
+                if (/^[0-9.+\-*/%^()]$/.test(k)) { playKeySound(); sciPress(k); }
+                else if (k === 'Enter' || k === '=') { playKeySound(); sciPress('='); }
+                else if (k === 'Backspace') { playKeySound(); sciPress('DEL'); }
+                else if (k === 'Escape') { playKeySound(); sciPress('AC'); }
+            } else if (state.activeView === 'view-game' && gameState.active) {
+                if (/^[0-9]$/.test(k)) { playKeySound(); gameKey(k); }
+                else if (k === 'Enter') { playKeySound(); gameKey('ENTER'); }
+                else if (k === 'Backspace') { playKeySound(); gameKey('DEL'); }
+            }
+        });
+
+        /* =========================================================
+           12. OPTIMIZED 60 FPS THREE.JS HOLOGRAPHIC ASTROLABE SCENE
+        ========================================================= */
+        function initThreeScene() {
+            const canvas = document.getElementById('bg-canvas');
+            if (!window.THREE || !canvas) return;
+
+            const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            const scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x04060d, 0.022);
+
+            const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 120);
+            camera.position.set(0, 1.2, 18);
+
+            // Perspective Horizon Cyber-Grid
+            const gridHelper = new THREE.GridHelper(90, 36, 0x00f0ff, 0x1e293b);
+            gridHelper.position.y = -7.5;
+            gridHelper.material.transparent = true;
+            gridHelper.material.opacity = 0.28;
+            scene.add(gridHelper);
+
+            // Central Quantum Core Crystal + Outer Wireframe Cage
+            const coreGroup = new THREE.Group();
+            const coreGeo = new THREE.OctahedronGeometry(2.1, 0);
+            const coreMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true, transparent: true, opacity: 0.32 });
+            const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+            coreGroup.add(coreMesh);
+
+            const innerGeo = new THREE.IcosahedronGeometry(1.15, 0);
+            const innerMat = new THREE.MeshBasicMaterial({ color: 0xa855f7, wireframe: true, transparent: true, opacity: 0.45 });
+            const innerMesh = new THREE.Mesh(innerGeo, innerMat);
+            coreGroup.add(innerMesh);
+
+            // Counter-Rotating Astrolabe Rings
+            const ring1Geo = new THREE.TorusGeometry(4.2, 0.035, 12, 72);
+            const ring1Mat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.36 });
+            const ring1 = new THREE.Mesh(ring1Geo, ring1Mat);
+            ring1.rotation.x = Math.PI * 0.32;
+            coreGroup.add(ring1);
+
+            const ring2Geo = new THREE.TorusGeometry(5.5, 0.03, 12, 84);
+            const ring2Mat = new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.30 });
+            const ring2 = new THREE.Mesh(ring2Geo, ring2Mat);
+            ring2.rotation.y = Math.PI * 0.28;
+            coreGroup.add(ring2);
+
+            scene.add(coreGroup);
+
+            // Cached Sprite Textures for Floating Math Symbols
+            const symbols = ['∑', 'π', '∫', '√', '∞', 'Δ', 'Ω', 'θ', 'λ', '≈'];
+            const sprites = [];
+            symbols.forEach((sym, i) => {
+                const c = document.createElement('canvas');
+                c.width = 128;
+                c.height = 128;
+                const ctx = c.getContext('2d');
+                ctx.font = 'bold 68px Orbitron, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = i % 2 === 0 ? '#38bdf8' : '#c084fc';
+                ctx.fillText(sym, 64, 64);
+
+                const tex = new THREE.CanvasTexture(c);
+                const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.36 });
+                const sprite = new THREE.Sprite(mat);
+                const angle = (i / symbols.length) * Math.PI * 2;
+                const radius = 8 + (i % 3) * 3.2;
+                sprite.position.set(Math.cos(angle) * radius, ((i % 4) - 1.5) * 2.6, Math.sin(angle) * radius - 3);
+                sprite.scale.set(1.5, 1.5, 1);
+                sprite.userData = { angle, radius, speed: 0.0018 + (i % 3) * 0.0006, baseY: sprite.position.y, phase: i };
+                scene.add(sprite);
+                sprites.push(sprite);
+            });
+
+            // Single Buffer Particle Field
+            const pCount = 260;
+            const pPos = new Float32Array(pCount * 3);
+            for (let i = 0; i < pCount * 3; i += 3) {
+                pPos[i] = (Math.random() - 0.5) * 48;
+                pPos[i + 1] = (Math.random() - 0.5) * 28;
+                pPos[i + 2] = (Math.random() - 0.5) * 36 - 4;
+            }
+            const pGeo = new THREE.BufferGeometry();
+            pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+            const pMat = new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.14, transparent: true, opacity: 0.55 });
+            const particles = new THREE.Points(pGeo, pMat);
+            scene.add(particles);
+
+            let paused = false;
+            document.addEventListener('visibilitychange', () => {
+                paused = document.hidden;
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            const c1 = new THREE.Color();
+            const c2 = new THREE.Color();
+            let t = 0;
+
+            function animate() {
+                requestAnimationFrame(animate);
+                if (paused || !state.bg3dEnabled) return;
+
+                t += 0.01;
+                c1.setHex(activeHex1);
+                c2.setHex(activeHex2);
+
+                coreMat.color.lerp(c1, 0.08);
+                ring1Mat.color.lerp(c1, 0.08);
+                gridHelper.material.color.lerp(c1, 0.08);
+                innerMat.color.lerp(c2, 0.08);
+                ring2Mat.color.lerp(c2, 0.08);
+                pMat.color.lerp(c1, 0.08);
+
+                const mult = state.lightingIntensity;
+                coreMat.opacity = Math.min(0.65, 0.28 * mult);
+                ring1Mat.opacity = Math.min(0.65, 0.34 * mult);
+                ring2Mat.opacity = Math.min(0.65, 0.28 * mult);
+
+                coreMesh.rotation.y += 0.004;
+                coreMesh.rotation.x += 0.002;
+                innerMesh.rotation.y -= 0.006;
+                ring1.rotation.z += 0.003;
+                ring2.rotation.x -= 0.0025;
+                particles.rotation.y += 0.0008;
+
+                for (let i = 0; i < sprites.length; i++) {
+                    const s = sprites[i];
+                    s.userData.angle += s.userData.speed;
+                    s.position.x = Math.cos(s.userData.angle) * s.userData.radius;
+                    s.position.z = Math.sin(s.userData.angle) * s.userData.radius - 3;
+                    s.position.y = s.userData.baseY + Math.sin(t + s.userData.phase) * 0.45;
+                }
+
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        /* =========================================================
+           13. INITIALIZATION
+        ========================================================= */
+        syncSettingsUI();
+        applyLightingPalette();
+        updateHistoryBadge();
+        updateLobbyUI();
+        renderBasic();
+        renderSci();
+        initThreeScene();
+    </script>
+</body>
+</html>
